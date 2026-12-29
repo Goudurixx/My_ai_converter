@@ -133,7 +133,8 @@ private fun ConverterScreen(
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
                 items(
-                    items = currencies
+                    items = currencies,
+                    key = { it.info.code },
                 ) { conversion ->
                     MyConverterTextField(
                         value = conversion,

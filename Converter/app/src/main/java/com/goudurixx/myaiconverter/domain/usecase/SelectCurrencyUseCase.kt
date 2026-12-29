@@ -9,11 +9,8 @@ class SelectCurrencyUseCase @Inject constructor(
 ) {
     suspend operator fun invoke(code: String, isSelected: Boolean) {
         repository.selectCurrency(code = code, isSelected = isSelected)
-            .onSuccess {
-                Log.e("SelectCurrencyUseCase", "Successfultly updated $code with : $it ")
-            }
             .onFailure {
-                Log.e("SelectCurrencyUseCase", "Wrongfully didn't update $code with error : ${it.message} ")
+                Log.e("SelectCurrencyUseCase", "Could not update $code with error : ${it.message} ")
             }
     }
 }

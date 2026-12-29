@@ -10,6 +10,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -17,7 +19,7 @@ import javax.inject.Singleton
 @Singleton
 class CurrencyRepositoryImpl @Inject constructor() : CurrencyRepository {
     val py = Python.getInstance()
-    val module = py.getModule("currency_service_v2").apply {
+    val module = py.getModule("currency_service").apply {
         callAttr("initialize", DEFAULT_CURRENCY)
     }
     val emojiModule = py.getModule("code_emoji_service")
@@ -32,44 +34,32 @@ class CurrencyRepositoryImpl @Inject constructor() : CurrencyRepository {
     override val selectedCurrenciesFlow = _selectedCurrenciesFlow.asStateFlow()
 
 
-    init {
-        // Redirect Python stdout/stderr to Android logcat
-        try {
-            py.getModule("android.util")
-            val sys = py.getModule("sys")
-            val androidLog = py.getModule("android.util").get("Log")
-
-            // Create a custom writer class in Python
-            py.getModule("io")
-            sys["stdout"] = py.builtins.callAttr(
-                "type", "LogWriter",
-                py.builtins.callAttr("tuple", listOf(py.builtins.get("object"))),
-                py.builtins.callAttr("dict")
-            ).callAttr("__new__")
-        } catch (e: Exception) {
-            Log.e("CurrencyRepImpl", "Failed to setup Python logging: ${e.message}")
-        }
-    }
+    private val syncMutex = Mutex()
+    private var currentQuery: String? = null
 
     override suspend fun syncIfNeeded() {
         withContext(Dispatchers.IO) {
-            // Check if we already have labels in the DB to avoid unnecessary network calls
-            val currentCount = module.callAttr("get_db_count").toInt()
-
-            if (currentCount == 0) {
-                _isSyncing.value = true
+            // Both screens ask for a sync on startup: only one should download the rates
+            syncMutex.withLock {
                 try {
-                    // Call your Python populate function
-                    module.callAttr("populate_database")
+                    if (module.callAttr("needs_sync").toBoolean()) {
+                        // Show the loader only when there are no cached rates to display
+                        _isSyncing.value = module.callAttr("get_db_count").toInt() == 0
+                        module.callAttr("populate_database")
+                        getSelectedCurrencies()
+                    }
+                } catch (e: Exception) {
+                    Log.e("CurrencyRepImpl", "Sync failed", e)
                 } finally {
                     _isSyncing.value = false
                 }
             }
-            filterCurrencies(null)
+            filterCurrencies(currentQuery)
         }
     }
 
     override suspend fun filterCurrencies(query: String?) {
+        currentQuery = query
         withContext(Dispatchers.IO) {
             try {
                 val pyList = module.callAttr("get_filtered_currencies", query).asList()
@@ -118,30 +108,12 @@ class CurrencyRepositoryImpl @Inject constructor() : CurrencyRepository {
             try {
                 // SET Selected attribute to code
                 module.callAttr("toggle_currency_selection", code, isSelected)
-                filterCurrencies(null)
+                filterCurrencies(currentQuery)
                 Result.success(isSelected)
             } catch (e: Exception) {
                 Result.failure(e)
             }
         }
-
-    override suspend fun getEuroRate(target: String): Result<Double> {
-        return withContext(Dispatchers.IO) {
-            try {
-
-                // Call the Python function with the target currency (e.g., "USD")
-                val rate = module.callAttr("fetch_rate_from_eur", target).toDouble()
-
-                if (rate > 0) {
-                    Result.success(rate)
-                } else {
-                    Result.failure(Exception("Currency '$target' not found or network error"))
-                }
-            } catch (e: Exception) {
-                Result.failure(e)
-            }
-        }
-    }
 
     override fun getCurrencyEmoji(code: String): Result<String> {
         try {
@@ -154,7 +126,7 @@ class CurrencyRepositoryImpl @Inject constructor() : CurrencyRepository {
 
     override fun getCurrencySymbol(code: String): Result<String> {
         try {
-            return Result.success(symbolsModule.callAttr("get_symbols_from_code", code.toUpperCase()).toString())
+            return Result.success(symbolsModule.callAttr("get_symbols_from_code", code.uppercase()).toString())
         } catch (e: Exception) {
             Log.e("Impl", "${e.message}")
             return Result.failure(e)

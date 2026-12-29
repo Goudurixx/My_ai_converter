@@ -1,13 +1,11 @@
 package com.goudurixx.myaiconverter.presentation.viewmodel
 
-import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.goudurixx.myaiconverter.core.parseAmount
 import com.goudurixx.myaiconverter.domain.model.ConversionResult
 import com.goudurixx.myaiconverter.domain.model.CurrencyInfo
-import com.goudurixx.myaiconverter.domain.usecase.ConvertPriceUseCase
 import com.goudurixx.myaiconverter.domain.usecase.FilterOnSelectedCurrenciesUseCase
-import com.goudurixx.myaiconverter.domain.usecase.GetCurrenciesUseCase
 import com.goudurixx.myaiconverter.domain.usecase.GetCurrencyEmoji
 import com.goudurixx.myaiconverter.domain.usecase.GetCurrencySymbol
 import com.goudurixx.myaiconverter.domain.usecase.SyncCurrenciesUseCase
@@ -22,9 +20,7 @@ import javax.inject.Inject
 
 @HiltViewModel
 class ConverterViewModel @Inject constructor(
-    val convertPriceUseCase: ConvertPriceUseCase,
     val syncCurrenciesUseCase: SyncCurrenciesUseCase,
-    val getCurrenciesUseCase: GetCurrenciesUseCase,
     val filterOnSelectedCurrenciesUseCase: FilterOnSelectedCurrenciesUseCase,
     val getCurrencyEmoji: GetCurrencyEmoji,
     val getCurrencySymbol: GetCurrencySymbol,
@@ -54,7 +50,6 @@ class ConverterViewModel @Inject constructor(
                 )
             }
         }.collect { list ->
-            Log.e("_ViewModel", "here $list")
             _currencies.update {
                 list
             }
@@ -62,14 +57,10 @@ class ConverterViewModel @Inject constructor(
     }
 
     fun onUpdate(info: CurrencyInfo, newInp: String) {
-        val double = newInp.toDoubleOrNull()
-        if (double != null) {
-            input = if (double == 0.00) {
-                null
-            } else {
-                info.rate?.let { double / it }
-            }
-        }
+        // Amount in the base currency. An empty or zero field clears every field.
+        input = parseAmount(newInp)
+            ?.takeIf { it > 0 }
+            ?.let { amount -> info.rate?.takeIf { it > 0 }?.let { amount / it } }
 
         _currencies.update {
             currencies.value.map {
