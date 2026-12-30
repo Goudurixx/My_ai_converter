@@ -9,11 +9,9 @@ class GetCurrencySymbol @Inject constructor(
 ) {
 
     operator fun invoke(code: String): String {
-        val l = currencyRepository.getCurrencySymbol(code).getOrElse {
+        return currencyRepository.getCurrencySymbol(code).getOrElse {
             Log.e("getCurrencySymbolUseCase", it.message ?: "Unknown behavior encountered")
             return "!"
         }
-        Log.e("ImplSymp", l)
-        return l
     }
 }

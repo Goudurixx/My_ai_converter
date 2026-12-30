@@ -31,6 +31,9 @@ import androidx.compose.ui.text.toUpperCase
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
 import androidx.core.view.HapticFeedbackConstantsCompat
+import com.goudurixx.myaiconverter.core.formatAmount
+import com.goudurixx.myaiconverter.core.sanitizeAmount
+import com.goudurixx.myaiconverter.core.showsAmount
 import com.goudurixx.myaiconverter.domain.model.ConversionResult
 import com.goudurixx.myaiconverter.domain.model.CurrencyInfo
 import com.goudurixx.myaiconverter.ui.theme.MyAIConverterTheme
@@ -53,41 +56,23 @@ internal fun MyConverterTextField(
     // Initialize it with the formatted value from the ViewModel
     var textState by remember {
         mutableStateOf(
-            value.value?.let { "%.2f".format(it) } ?: ""
+            value.value?.let { formatAmount(it) } ?: ""
         )
     }
 
     // Update textState when the ViewModel's value changes
     // This handles cases where the value is updated from elsewhere
     LaunchedEffect(value.value) {
-        if (value.value != null) {
-            val formattedValue = "%.2f".format(value.value)
-            if (textState != formattedValue) {
-                textState = formattedValue
-            }
-        } else {
-            textState = ""
+        // Leave the text alone while it already shows this amount, e.g. "1" for 1.00
+        if (!showsAmount(textState, value.value)) {
+            textState = value.value?.let { formatAmount(it) } ?: ""
         }
     }
 
     TextField(
         value = textState,
         onValueChange = { newValue ->
-            // --- Sanitization Logic ---
-            val sanitizedValue = newValue.filter { it.isDigit() || it == '.' } // Allow digits and dot
-            val parts = sanitizedValue.split(".")
-            val finalValue = when {
-                parts.size > 2 -> { // More than one dot, take first dot and subsequent digits
-                    parts[0] + "." + parts.drop(1).joinToString("")
-                }
-
-                parts.size == 2 && parts[1].length > 2 -> { // More than two decimal places, truncate
-                    parts[0] + "." + parts[1].take(2)
-                }
-
-                else -> sanitizedValue
-            }
-
+            val finalValue = sanitizeAmount(newValue)
             textState = finalValue // Update local text state immediately
             onValueChange(finalValue) // Pass the sanitized string to the ViewModel
         },
@@ -144,7 +129,7 @@ internal fun MyConverterTextField(
         ),
         shape = RoundedCornerShape(16.dp),
         interactionSource = interactionSource,
-        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number)
+        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal)
     )
 
     LaunchedEffect(interactionSource) {

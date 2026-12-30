@@ -22,6 +22,7 @@ fun SymbolFormatter(
     color: Color? = null,
     modifier: Modifier = Modifier
 ) {
+    if (symbol.isEmpty()) return // the font size is divided by the symbol length
     Text(
         text = symbol,
         modifier = modifier,

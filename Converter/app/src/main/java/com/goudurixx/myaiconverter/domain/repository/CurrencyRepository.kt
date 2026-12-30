@@ -5,7 +5,6 @@ import kotlinx.coroutines.flow.StateFlow
 
 interface CurrencyRepository {
     suspend fun filterCurrencies(query: String?)
-    suspend fun getEuroRate(target: String): Result<Double>
     suspend fun getSelectedCurrencies(): Result<Int>
     val isSyncing: StateFlow<Boolean>
     suspend fun syncIfNeeded()
