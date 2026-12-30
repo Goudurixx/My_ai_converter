@@ -4,6 +4,11 @@
 
 An Android currency converter written in Kotlin and Jetpack Compose, with its data layer in Python. The Python code runs inside the app through [Chaquopy](https://chaquo.com/chaquopy/).
 
+<p align="center">
+  <img src="docs/images/screens.png" alt="Four screens in French: the currency list, a search for us dollar, 10 euros converted to dollars, and 12,50 euros converted to dollars" width="900">
+</p>
+<p align="center"><em>From the emulator test, in French, with the rates of 30 December 2026.</em></p>
+
 ## Features
 
 - Pick up to 5 currencies, euro included, from a searchable list of more than 300, crypto included.
