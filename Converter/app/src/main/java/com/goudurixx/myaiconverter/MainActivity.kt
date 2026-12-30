@@ -142,7 +142,7 @@ class MainActivity : ComponentActivity() {
                                     Icons.Filled.Calculate
                                 else
                                     Icons.Outlined.Calculate,
-                                contentDescription = null,
+                                contentDescription = "Converter",
                                 tint = MaterialTheme.colorScheme.onSecondaryContainer.copy(alpha = 0.9f),
                             )
                         }
@@ -159,7 +159,7 @@ class MainActivity : ComponentActivity() {
                                     Icons.Filled.PlaylistAddCheckCircle
                                 else
                                     Icons.Outlined.PlaylistAddCheckCircle,
-                                contentDescription = null,
+                                contentDescription = "Currency list",
                                 tint = MaterialTheme.colorScheme.onSecondaryContainer.copy(alpha = 0.9f),
                             )
                         }
