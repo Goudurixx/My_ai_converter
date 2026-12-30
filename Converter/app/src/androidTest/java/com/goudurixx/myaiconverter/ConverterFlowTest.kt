@@ -16,6 +16,7 @@ import androidx.compose.ui.test.performTextClearance
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.filters.SdkSuppress
 import androidx.test.platform.app.InstrumentationRegistry
 import com.goudurixx.myaiconverter.core.parseAmount
 import org.junit.Assert.assertEquals
@@ -28,14 +29,14 @@ import java.util.Locale
 
 /** Goes through the whole app with live rates, so the device needs network access. */
 @RunWith(AndroidJUnit4::class)
+@SdkSuppress(minSdkVersion = 33) // per-app language
 class ConverterFlowTest {
 
-    // Amounts use a decimal comma, which used to be dropped when editing
+    // French amounts use a decimal comma, which used to be dropped when editing
     @get:Rule(order = 0)
-    val frenchLocale = object : ExternalResource() {
-        private val previous = Locale.getDefault()
-        override fun before() = Locale.setDefault(Locale.FRANCE)
-        override fun after() = Locale.setDefault(previous)
+    val frenchApp = object : ExternalResource() {
+        override fun before() = setAppLanguage("fr-FR")
+        override fun after() = setAppLanguage("")
     }
 
     @get:Rule(order = 1)
@@ -45,6 +46,7 @@ class ConverterFlowTest {
     fun selectCurrencyThenConvert() {
         // First launch downloads the currencies
         waitForText("EUR")
+        assertEquals("fr", Locale.getDefault().language)
         screenshot("1-first-launch")
 
         // Selecting a search result keeps the search
@@ -110,8 +112,16 @@ class ConverterFlowTest {
 
     private fun screenshot(name: String) {
         compose.waitForIdle()
+        shell("screencap -p /sdcard/Download/$name.png")
+    }
+
+    private fun setAppLanguage(tag: String) {
+        shell("cmd locale set-app-locales com.goudurixx.myaiconverter --user 0 --locales $tag")
+    }
+
+    private fun shell(command: String) {
         val output = InstrumentationRegistry.getInstrumentation().uiAutomation
-            .executeShellCommand("screencap -p /sdcard/Download/$name.png")
+            .executeShellCommand(command)
         ParcelFileDescriptor.AutoCloseInputStream(output).use { it.readBytes() }
     }
 }

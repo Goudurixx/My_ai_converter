@@ -57,6 +57,7 @@ jobs:
           profile: pixel_6
           working-directory: Converter
           script: |
+            adb shell settings put global hide_error_dialogs 1
             adb logcat -c
             ./gradlew connectedDebugAndroidTest || touch failed
             mkdir -p emulator
